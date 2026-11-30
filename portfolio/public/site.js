@@ -1,5 +1,5 @@
 // Loaded in <head> so a saved theme applies before the first paint. Everything else waits for the DOM.
-// The page works fully without this script: it only adds the theme toggle, scroll-in and the terminal replay.
+// The page works fully without this script: it only adds the theme toggle and a gentle fade-in on scroll.
 (function () {
   var root = document.documentElement;
   var store = {
@@ -34,25 +34,5 @@
       });
     }
 
-    // Terminal: reveal the agent run line by line, then offer a replay.
-    var term = document.querySelector(".terminal");
-    if (!term || reduced) return;
-    var lines = term.querySelectorAll(".l");
-    var replay = term.querySelector(".replay");
-    var timers = [];
-    function play() {
-      timers.forEach(clearTimeout); timers = [];
-      term.classList.add("playing");
-      replay.style.visibility = "hidden";
-      lines.forEach(function (l) { l.classList.remove("on"); });
-      var t = 300;
-      lines.forEach(function (l, i) {
-        timers.push(setTimeout(function () { l.classList.add("on"); }, t));
-        t += i === 0 ? 900 : i === lines.length - 2 ? 1000 : 650;
-      });
-      timers.push(setTimeout(function () { replay.style.visibility = "visible"; replay.tabIndex = 0; }, t));
-    }
-    replay.addEventListener("click", play);
-    play();
   });
 })();

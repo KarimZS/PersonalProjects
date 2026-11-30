@@ -1,13 +1,13 @@
 # Portfolio
 
-The personal site at **www.karimzsoliman.com**: a single static page (experience, how I work, education, hobbies, contact) served by a tiny Node
+The personal site at **www.karimzsoliman.com**: a single static page (experience, approach, education, interests, contact) served by a tiny Node
 server with no dependencies.
 
 ## Editing
 
-All content is in `public/index.html`. Styles are in `public/style.css` (colors from UW purple and gold, and Wake
-Forest old gold and black). `public/site.js` adds the theme toggle, scroll-in and the terminal animation; the page
-works without it. Fonts (Bricolage Grotesque, JetBrains Mono) are self-hosted in `public/fonts/` under the SIL OFL.
+All content is in `public/index.html`. Styles are in `public/style.css` (Wake Forest old gold and black).
+`public/site.js` adds the theme toggle and a gentle fade-in on scroll; the page works without it. Fonts (Bricolage
+Grotesque, JetBrains Mono) are self-hosted in `public/fonts/` under the SIL OFL.
 
 ## Security
 
