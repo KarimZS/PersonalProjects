@@ -7,113 +7,209 @@
   <meta name="description" content="Karim Soliman, Senior Engineering Manager for AI platforms, agent systems and ML infrastructure.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
+  <script src="/site.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
-    <a class="mark" href="/" aria-label="Home">KS</a>
+    <a class="mark" href="/" aria-label="Home">ks</a>
     <nav aria-label="Sections">
-      <a href="#work">Experience</a>
-      <a href="#about">About</a>
+      <a href="#work">Work</a>
+      <a href="#how">How I work</a>
+      <a href="#life">Life</a>
       <a href="#contact">Contact</a>
+      <button class="theme" type="button" aria-label="Switch light or dark mode" title="Switch light or dark mode">
+        <span class="sun" aria-hidden="true">☀</span><span class="moon" aria-hidden="true">☾</span>
+      </button>
     </nav>
   </header>
 
   <main id="main">
     <section class="hero">
-      <p class="eyebrow">Senior Engineering Manager · Raleigh, NC</p>
-      <h1>Karim Soliman.</h1>
-      <p class="lede">Engineering leader and former startup CTO. I build teams and shared AI platforms (agent systems,
-        ML infrastructure, document processing) that let product teams ship on their own. 11+ years across startups,
-        Amazon and Microsoft.</p>
+      <div class="hero-text">
+        <p class="status"><span class="dot" aria-hidden="true"></span> Leading AI Platform at Trunk Tools · Raleigh, NC</p>
+        <h1 aria-label="Karim Soliman">
+          <span class="word" aria-hidden="true"><span>K</span><span>a</span><span>r</span><span>i</span><span>m</span></span>
+          <span class="word accent" aria-hidden="true"><span>S</span><span>o</span><span>l</span><span>i</span><span>m</span><span>a</span><span>n</span></span>
+        </h1>
+        <p class="lede">I build the AI platforms other teams build on, and the teams that build them.
+          Former startup CTO; 11+ years across startups, Amazon and Microsoft.</p>
+        <div class="cta">
+          <a class="btn primary" href="#work">See my work <span aria-hidden="true">↓</span></a>
+          <a class="btn" href="https://www.linkedin.com/in/kzsoliman">LinkedIn <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+
+      <figure class="terminal" aria-label="A playful agent run answering the question: who is Karim?">
+        <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>agent.run</span>
+          <button class="replay" type="button" tabindex="-1">replay ↻</button></div>
+        <pre class="term-body" aria-hidden="true"><span class="l"><b class="p">$</b> agent ask <q>who is karim?</q></span>
+<span class="l dim">› planning… 3 tool calls</span>
+<span class="l"><b class="t">read_resume</b>()                <b class="ok">✓ 11 yrs</b></span>
+<span class="l"><b class="t">search_github</b>("karimzs")     <b class="ok">✓ found</b></span>
+<span class="l"><b class="t">summarize</b>(tone="human")      <b class="ok">✓ 1.4s</b></span>
+<span class="l ans">→ Builds AI platforms, grows engineers,
+  and likes shipping things people use.</span><span class="cursor"></span></pre>
+      </figure>
     </section>
 
+    <section class="stats" aria-label="Highlights">
+      <div class="stat s1"><strong>~40%</strong><span>lower unit cost after modernizing document processing on Kubernetes</span></div>
+      <div class="stat s2"><strong>2 wks → 1–3 days</strong><span>to build and ship a new long-running AI agent</span></div>
+      <div class="stat s3"><strong>+20 pts</strong><span>answer accuracy moving from single-pass RAG to tool-driven agents</span></div>
+      <div class="stat s4"><strong>8+</strong><span>engineers hired, and one promoted to Staff in a year</span></div>
+    </section>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="track">
+        <span>Agent systems</span><span>MCP</span><span>RAG &amp; evals</span><span>Kubernetes</span><span>Knowledge graphs</span>
+        <span>ML infrastructure</span><span>Hiring</span><span>Technical guilds</span><span>PyTorch</span><span>Document AI</span>
+        <span>Agent systems</span><span>MCP</span><span>RAG &amp; evals</span><span>Kubernetes</span><span>Knowledge graphs</span>
+        <span>ML infrastructure</span><span>Hiring</span><span>Technical guilds</span><span>PyTorch</span><span>Document AI</span>
+      </div>
+    </div>
+
     <section id="work" aria-labelledby="work-h">
-      <h2 id="work-h"><span class="num">01</span> Experience</h2>
-      <ol class="projects">
-        <li>
-          <div class="project">
-            <span class="p-year">2025–now</span>
-            <span class="p-body">
-              <span class="p-title">Trunk Tools <span class="role">Senior Engineering Manager, AI Platform</span></span>
-              <span class="p-desc">Built and lead the AI Platform team: shared infrastructure for 100+ customers across 800+
-                construction projects. Led a Kubernetes modernization of document processing that cut unit costs by ~40%,
-                a self-service platform for long-running agents that took deployment from 2+ weeks to 1–3 days, and the
-                move from single-pass RAG to tool-driven agents (+20 points answer accuracy). Hired 8+ engineers, coached
-                a promotion to Staff, and set up eight technical guilds across a 30-person engineering org.</span>
-              <span class="tags"><span>Agents</span><span>MCP</span><span>RAG</span><span>Kubernetes</span><span>Knowledge graphs</span><span>Hiring</span></span>
-            </span>
+      <h2 id="work-h"><span class="num">01</span> Where I've been</h2>
+      <ol class="timeline">
+        <li class="job reveal">
+          <span class="badge b1" aria-hidden="true">T</span>
+          <div class="job-card">
+            <p class="when">Feb 2025 – now</p>
+            <h3>Trunk Tools <span class="role">Senior Engineering Manager, AI Platform</span></h3>
+            <p>Built and lead the AI Platform team: shared infrastructure for 100+ customers across 800+ construction
+              projects. Led a Kubernetes modernization of document processing, a self-service platform for long-running
+              agents, and the move from single-pass RAG to tool-driven agents. Set up eight technical guilds across a
+              30-person engineering org and the AI org's first on-call rotation.</p>
+            <ul class="tags"><li>Agents</li><li>MCP</li><li>Kubernetes</li><li>Knowledge graphs</li><li>Hiring</li></ul>
           </div>
         </li>
-        <li>
-          <div class="project">
-            <span class="p-year">2021–2025</span>
-            <span class="p-body">
-              <span class="p-title">Tome <span class="role">CTO &amp; Founding Engineer</span></span>
-              <span class="p-desc">AI contract-intelligence startup whose technology was acquired by AngelList in 2025. Built
-                and led a five-person engineering team, shipped contract analysis, drafting and redlining products to four
-                law firms, and led technical due diligence for the acquisition.</span>
-              <span class="tags"><span>ML inference</span><span>Document extraction</span><span>Distributed processing</span></span>
-            </span>
+        <li class="job reveal">
+          <span class="badge b2" aria-hidden="true">To</span>
+          <div class="job-card">
+            <p class="when">2021 – 2025</p>
+            <h3>Tome <span class="role">CTO &amp; Founding Engineer</span></h3>
+            <p>AI contract-intelligence startup whose technology was acquired by AngelList in 2025. Built and led a
+              five-person engineering team, shipped contract analysis, drafting and redlining products to four law
+              firms, and led technical due diligence for the acquisition.</p>
+            <ul class="tags"><li>ML inference</li><li>Document extraction</li><li>Distributed processing</li></ul>
           </div>
         </li>
-        <li>
-          <div class="project">
-            <span class="p-year">2019–2021</span>
-            <span class="p-body">
-              <span class="p-title">Amazon Alexa <span class="role">ML Engineer II / Tech Lead, Routing Science</span></span>
-              <span class="p-desc">Deep learning models that decide which Alexa skill handles each utterance, plus the
-                automated training, evaluation and deployment pipelines behind them.</span>
-              <span class="tags"><span>PyTorch</span><span>Evaluation</span><span>Online inference</span></span>
-            </span>
+        <li class="job reveal">
+          <span class="badge b3" aria-hidden="true">A</span>
+          <div class="job-card">
+            <p class="when">2019 – 2021</p>
+            <h3>Amazon Alexa <span class="role">ML Engineer II / Tech Lead, Routing Science</span></h3>
+            <p>Deep learning models that decide which Alexa skill handles each thing you say, plus the automated
+              training, evaluation and deployment pipelines behind them.</p>
+            <ul class="tags"><li>PyTorch</li><li>Evaluation</li><li>Online inference</li></ul>
           </div>
         </li>
-        <li>
-          <div class="project">
-            <span class="p-year">2017–2019</span>
-            <span class="p-body">
-              <span class="p-title">Microsoft <span class="role">Software Engineer II, Cortana &amp; Search Science</span></span>
-              <span class="p-desc">NLU and hybrid ML/rule-based models for Cortana and Teams search.</span>
-              <span class="tags"><span>NLU</span><span>Search</span></span>
-            </span>
+        <li class="job reveal">
+          <span class="badge b4" aria-hidden="true">M</span>
+          <div class="job-card">
+            <p class="when">2017 – 2019</p>
+            <h3>Microsoft <span class="role">Software Engineer II, Cortana &amp; Search Science</span></h3>
+            <p>NLU and hybrid ML/rule-based models for Cortana and Teams search.</p>
+            <ul class="tags"><li>NLU</li><li>Search</li></ul>
           </div>
         </li>
-        <li>
-          <div class="project">
-            <span class="p-year">2015–2017</span>
-            <span class="p-body">
-              <span class="p-title">Epic Systems <span class="role">Software Engineer, Cardiology</span></span>
-              <span class="p-desc">Clinical documentation and reporting software for cardiology workflows.</span>
-            </span>
+        <li class="job reveal">
+          <span class="badge b5" aria-hidden="true">E</span>
+          <div class="job-card">
+            <p class="when">2015 – 2017</p>
+            <h3>Epic Systems <span class="role">Software Engineer, Cardiology</span></h3>
+            <p>Clinical documentation and reporting software for cardiology workflows.</p>
           </div>
         </li>
       </ol>
     </section>
 
-    <section id="about" aria-labelledby="about-h">
-      <h2 id="about-h"><span class="num">02</span> About</h2>
-      <div class="prose">
-        <p>I like the part of AI work where a demo has to become a system people rely on: evaluation sets, platforms
-          other teams can build on without waiting on mine, pipelines with SLAs and an on-call rotation, and engineers
-          with room to grow into technical leaders. I stay close to the architecture while building the team around it.</p>
-        <p>M.S. in Computer Science from the University of Washington; B.S. in Computer Science and Physics from
-          Wake Forest, where I co-authored two papers on gas adsorption in metal-organic frameworks.</p>
+    <section id="how" aria-labelledby="how-h">
+      <h2 id="how-h"><span class="num">02</span> How I work</h2>
+      <!-- Edit these to sound like you. -->
+      <div class="cards">
+        <article class="card c1 reveal">
+          <span class="emoji" aria-hidden="true">🧱</span>
+          <h3>Platforms, not bottlenecks</h3>
+          <p>The best platform team is one product teams don't have to wait on. I build self-service paths so agents
+            and features ship without a ticket in my queue.</p>
+        </article>
+        <article class="card c2 reveal">
+          <span class="emoji" aria-hidden="true">📏</span>
+          <h3>Evals before vibes</h3>
+          <p>If we can't measure it, we can't say it got better. Evaluation sets, SLAs and on-call come early, not
+            after the first incident.</p>
+        </article>
+        <article class="card c3 reveal">
+          <span class="emoji" aria-hidden="true">🌱</span>
+          <h3>Grow the next leaders</h3>
+          <p>Guilds, clear interview loops and real ownership, so senior engineers can grow into architects and
+            Staff roles.</p>
+        </article>
       </div>
     </section>
 
-    <section id="contact" aria-labelledby="contact-h">
-      <h2 id="contact-h"><span class="num">03</span> Contact</h2>
-      <ul class="links">
-        <li><a href="https://www.linkedin.com/in/kzsoliman">LinkedIn <span class="arrow" aria-hidden="true">↗</span></a></li>
-        <li><a href="https://github.com/karimzs">GitHub <span class="arrow" aria-hidden="true">↗</span></a></li>
-      </ul>
+    <section id="school" aria-labelledby="school-h">
+      <h2 id="school-h"><span class="num">03</span> Where I learned</h2>
+      <div class="schools">
+        <article class="school uw reveal">
+          <p class="when">2020</p>
+          <h3>University of Washington</h3>
+          <p>M.S. in Computer Science, Seattle.</p>
+          <span class="school-tag" aria-hidden="true">Purple &amp; Gold</span>
+        </article>
+        <article class="school wf reveal">
+          <p class="when">2015</p>
+          <h3>Wake Forest University</h3>
+          <p>B.S. in Computer Science and B.S. in Physics. Along the way I co-authored two chemistry papers on how gases
+            stick to metal-organic frameworks.</p>
+          <span class="school-tag" aria-hidden="true">Old Gold &amp; Black</span>
+        </article>
+      </div>
+    </section>
+
+    <section id="life" aria-labelledby="life-h">
+      <h2 id="life-h"><span class="num">04</span> When I'm not working</h2>
+      <div class="hobbies">
+        <article class="hobby h1 reveal">
+          <span class="h-icon" aria-hidden="true">⚽</span>
+          <h3>Soccer</h3>
+          <p>Playing whenever I can, and watching Chelsea every weekend. Blue is the colour.</p>
+        </article>
+        <article class="hobby h2 reveal">
+          <span class="h-icon" aria-hidden="true">🎲</span>
+          <h3>Board games &amp; RPGs</h3>
+          <p>Strategy games, long campaigns, and the friends who show up for both.</p>
+        </article>
+        <article class="hobby h3 reveal">
+          <span class="h-icon" aria-hidden="true">🏹</span>
+          <h3>Archery</h3>
+          <p>The rare hobby where the feedback loop is a single arrow and a very honest target.</p>
+        </article>
+        <article class="hobby h4 reveal">
+          <span class="h-icon" aria-hidden="true">🧭</span>
+          <h3>Always curious</h3>
+          <p>New places, new skills, new rabbit holes. If I haven't tried it yet, I probably want to.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="contact" class="contact reveal" aria-labelledby="contact-h">
+      <h2 id="contact-h" class="big">Let's talk.</h2>
+      <p>Building AI platforms, agent systems or the team behind them? I'd like to hear about it.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://www.linkedin.com/in/kzsoliman">Message me on LinkedIn <span aria-hidden="true">↗</span></a>
+        <a class="btn" href="https://github.com/karimzs">GitHub <span aria-hidden="true">↗</span></a>
+      </div>
     </section>
   </main>
 
   <footer class="foot">
     <span>© 2026 Karim Soliman</span>
-    <span>No trackers, no cookies.</span>
+    <span>Hand-built. No trackers, no cookies.</span>
   </footer>
 </body>
 </html>

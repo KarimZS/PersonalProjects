@@ -1,17 +1,18 @@
 # Portfolio
 
-The personal site at **www.karimzsoliman.com**: a single static page (experience, about, contact) served by a tiny Node
+The personal site at **www.karimzsoliman.com**: a single static page (experience, how I work, education, hobbies, contact) served by a tiny Node
 server with no dependencies.
 
 ## Editing
 
-All content is in `public/index.html`; look for the `TODO` comments. Styles are in `public/style.css`.
-To add a project, copy one `<li>` in the "Selected work" list.
+All content is in `public/index.html`. Styles are in `public/style.css` (colors from UW purple and gold, and Wake
+Forest old gold and black). `public/site.js` adds the theme toggle, scroll-in and the terminal animation; the page
+works without it. Fonts (Bricolage Grotesque, JetBrains Mono) are self-hosted in `public/fonts/` under the SIL OFL.
 
 ## Security
 
-- No dependencies, no JavaScript, no cookies, no third-party fonts or analytics.
-- Every response has a strict Content-Security-Policy (first-party only, no scripts), HSTS, `nosniff`,
+- No dependencies, no cookies, no third-party scripts, fonts or analytics. The one script is first-party.
+- Every response has a strict Content-Security-Policy (first-party only, no inline scripts or styles), HSTS, `nosniff`,
   `X-Frame-Options: DENY`, a locked-down Permissions-Policy and cross-origin isolation headers.
 - Files are loaded into memory at startup and served from that map, so request paths never touch the filesystem.
 - Only `GET` and `HEAD` are accepted.

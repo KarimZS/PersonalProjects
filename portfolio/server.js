@@ -26,9 +26,9 @@ const TYPES = {
 };
 
 const SECURITY_HEADERS = {
-  // Everything is first-party and there is no JavaScript, so the policy can be this tight.
+  // Everything is first-party (no inline scripts or styles, no third parties), so the policy can be this tight.
   "Content-Security-Policy":
-    "default-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'; " +
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; " +
     "base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests",
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
   "X-Content-Type-Options": "nosniff",
@@ -86,8 +86,8 @@ const server = http.createServer((req, res) => {
   if (!body) return send(req, res, 404, notFoundPage || Buffer.from("Not found"), TYPES[".html"], { "Cache-Control": "no-cache" });
 
   const type = TYPES[path.extname(key).toLowerCase()] || "application/octet-stream";
-  // HTML and CSS revalidate so a deploy shows up at once; everything else (images, PDFs) can be cached for a day.
-  const cache = /\.(html|css|txt)$/.test(key) ? "no-cache" : "public, max-age=86400";
+  // HTML, CSS and JS revalidate so a deploy shows up at once; everything else (fonts, images) can be cached for a day.
+  const cache = /\.(html|css|js|txt)$/.test(key) ? "no-cache" : "public, max-age=86400";
   send(req, res, 200, body, type, { "Cache-Control": cache });
 });
 

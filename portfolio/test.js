@@ -22,6 +22,9 @@ const raw = (path, opts = {}) => new Promise((resolve, reject) => {
     assert.ok(home.headers[h], `missing ${h}`);
   }
   assert.equal((await raw("/style.css")).status, 200);
+  assert.match(home.headers["content-security-policy"], /script-src 'self';/);
+  assert.match((await raw("/site.js")).headers["content-type"], /javascript/);
+  assert.equal((await raw("/fonts/bricolage-grotesque.woff2")).headers["content-type"], "font/woff2");
   assert.equal((await raw("/.well-known/security.txt")).status, 200);
   assert.equal((await raw("/nope")).status, 404);
   assert.equal((await raw("/../server.js")).status, 404);
