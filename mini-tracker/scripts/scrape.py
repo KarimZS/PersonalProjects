@@ -2,7 +2,7 @@
 """Scrape all D&D Icons of the Realms and Critical Role sets from minisgallery.com into public/data/minis.json and public/data/minis.js.
 
 Our fixes for MinisGallery mistakes live in data/corrections.json, and the release/product/promo layout in
-data/organization.json (scripts/organize.py); both are applied on every run.
+data/organization.json (scripts/organize.py); minis MinisGallery lacks are in data/additions.json. All three are applied on every run.
 `python3 scripts/scrape.py --apply-corrections` re-applies them to the current catalog without re-scraping."""
 import html
 import json
@@ -105,6 +105,7 @@ def crawl(slug, category, group, seen, sets):
 
 PUBLISHED = Path(__file__).resolve().parent.parent / "data" / "published-keys.txt"
 CORRECTIONS = Path(__file__).resolve().parent.parent / "data" / "corrections.json"
+ADDITIONS = Path(__file__).resolve().parent.parent / "data" / "additions.json"
 EDITABLE = ("number", "name", "rarity", "size", "image")
 
 
@@ -161,6 +162,28 @@ def apply_overrides(sets, overrides):
             m.pop("correctionNote", None)
 
 
+def apply_additions(sets):
+    """Minis MinisGallery doesn't list (yet), kept in data/additions.json. Each set gets the same derived mini ids as a
+    scraped one, and is skipped once MinisGallery lists a set with that id."""
+    if not ADDITIONS.exists():
+        return
+    have = {s["id"] for s in sets}
+    for add in json.loads(ADDITIONS.read_text()).get("sets", []):
+        if add["id"] in have:
+            print(f"NOTE: MinisGallery now has a set with id {add['id']}; the addition can be removed")
+            continue
+        s = {"id": add["id"], "name": add["name"], "info": add.get("info", []), "release": add.get("release", ""),
+             "url": add["url"], "category": add["category"], "group": add.get("group", ""), "minis": []}
+        seen = {}
+        for m in add["minis"]:
+            m = {"number": "", "rarity": "", "size": "", "image": BASE + "images/minis/unknown.jpg", "page": "", **m}
+            base = re.sub(r"[^a-z0-9]+", "-", f"{m['number']} {m['name']}".lower()).strip("-")
+            seen[base] = seen.get(base, 0) + 1
+            m["id"] = base if seen[base] == 1 else f"{base}-{seen[base]}"
+            s["minis"].append(m)
+        sets.append(s)
+
+
 def read_published():
     if not PUBLISHED.exists():
         return []
@@ -181,6 +204,7 @@ def main():
         sets, seen, scraped = [], set(), time.strftime("%Y-%m-%d")
         for slug, label in CATEGORIES:
             crawl(slug, label, "", seen, sets)
+    apply_additions(sets)
     apply_aliases(sets, aliases)
 
     # Users' collections are keyed by "<set id>/<mini id>". A key that disappears orphans every

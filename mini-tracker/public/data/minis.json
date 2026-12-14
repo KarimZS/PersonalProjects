@@ -35442,6 +35442,29 @@
    ],
    "category": "Critical Role",
    "group": ""
+  },
+  {
+   "id": "wizkids-promo-turkey-zombie",
+   "name": "Turkey Zombie (Promo)",
+   "info": [
+    "Added by Mini Tracker: not on MinisGallery yet",
+    "WizKids promo"
+   ],
+   "release": "WizKids promo",
+   "url": "https://www.minisgallery.com/index.php?id=icons-of-the-realms-promos",
+   "category": "Promos",
+   "group": "",
+   "minis": [
+    {
+     "number": "",
+     "rarity": "Promo",
+     "size": "",
+     "image": "https://www.minisgallery.com/images/minis/unknown.jpg",
+     "page": "",
+     "name": "Turkey Zombie",
+     "id": "turkey-zombie"
+    }
+   ]
   }
  ],
  "org": {
@@ -43622,6 +43645,23 @@
     ],
     "promos": [],
     "kind": "product"
+   },
+   {
+    "id": "wizkids-promo-turkey-zombie",
+    "name": "Turkey Zombie (Promo)",
+    "category": "Promos",
+    "group": "",
+    "release": "WizKids promo",
+    "url": "https://www.minisgallery.com/index.php?id=icons-of-the-realms-promos",
+    "info": [
+     "Added by Mini Tracker: not on MinisGallery yet",
+     "WizKids promo"
+    ],
+    "minis": [],
+    "promos": [
+     "wizkids-promo-turkey-zombie/turkey-zombie"
+    ],
+    "kind": "promos"
    }
   ],
   "same": [

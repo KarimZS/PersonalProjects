@@ -107,6 +107,12 @@ unaffected, and the app shows the correction and what MinisGallery lists. Correc
 If MinisGallery later fixes a mini itself, its key changes and the scraper stops. Add an `aliases` entry from the new key
 to the old one, and the mini keeps its key.
 
+### Minis MinisGallery doesn't list
+
+Add a set to `data/additions.json` (see its `_readme`) and run `python3 scripts/scrape.py --apply-corrections`. Its minis
+get keys like any other and survive every scrape; once MinisGallery lists a set with the same id, the addition is skipped.
+Never remove a set that has shipped: its keys are published.
+
 ### Releases, product sets and promos
 
 The release layout (anyone can switch between it and MinisGallery's classic categories from the menu, which reloads

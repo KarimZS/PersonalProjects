@@ -1,0 +1,26 @@
+{
+  "_readme": [
+    "Minis MinisGallery doesn't list (yet). scripts/scrape.py adds these sets on every run, with mini ids derived the same way as scraped ones, and skips a set once MinisGallery lists one with the same id.",
+    "Each set needs id, name, url (where to read more), category and minis (name, plus number/rarity/size/image/page if known). Use an id MinisGallery wouldn't use, such as wizkids-<name>. Never remove a set once it has shipped: its keys are published."
+  ],
+  "sets": [
+    {
+      "id": "wizkids-promo-turkey-zombie",
+      "name": "Turkey Zombie (Promo)",
+      "category": "Promos",
+      "group": "",
+      "url": "https://www.minisgallery.com/index.php?id=icons-of-the-realms-promos",
+      "release": "WizKids promo",
+      "info": [
+        "Added by Mini Tracker: not on MinisGallery yet",
+        "WizKids promo"
+      ],
+      "minis": [
+        {
+          "name": "Turkey Zombie",
+          "rarity": "Promo"
+        }
+      ]
+    }
+  ]
+}

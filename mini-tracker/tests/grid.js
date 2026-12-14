@@ -10,7 +10,8 @@ const U = process.env.NODB;
     await p.goto(U + "/#all"); await p.waitForFunction(() => window.__appReady);
     const n0 = await p.locator(".card").count();
     ok(n0 >= 120 && n0 < 400, `${vp.width}px first batch ${n0}`);
-    ok(/Showing 3384 of 3384/.test(await p.locator("#resultCount").innerText()), "count shows full total");
+    const total = await p.evaluate(() => window.MINIS_DATA.sets.reduce((n, s) => n + s.minis.length, 0));
+    ok(new RegExp(`Showing ${total} of ${total}`).test(await p.locator("#resultCount").innerText()), `count shows full total (${total})`);
     for (let i = 0; i < 6; i++) { await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(250); }
     const n1 = await p.locator(".card").count();
     ok(n1 > n0, `scrolling loads more: ${n0} -> ${n1}`);
