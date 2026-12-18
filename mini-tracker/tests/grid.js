@@ -10,7 +10,12 @@ const U = process.env.NODB;
     await p.goto(U + "/#all"); await p.waitForFunction(() => window.__appReady);
     const n0 = await p.locator(".card").count();
     ok(n0 >= 120 && n0 < 400, `${vp.width}px first batch ${n0}`);
-    const total = await p.evaluate(() => window.MINIS_DATA.sets.reduce((n, s) => n + s.minis.length, 0));
+    // Everything except sets whose release date is still ahead (those are hidden until it arrives).
+    const total = await p.evaluate(() => {
+      const M = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+      const ahead = (s) => { const m = /^([A-Z][a-z]{2})(?: (\d{1,2}),)? (\d{4})$/.exec(s.release || ""); return !!m && new Date(+m[3], M[m[1]], m[2] ? +m[2] : 1) > new Date(); };
+      return window.MINIS_DATA.sets.filter((s) => !ahead(s)).reduce((n, s) => n + s.minis.length, 0);
+    });
     ok(new RegExp(`Showing ${total} of ${total}`).test(await p.locator("#resultCount").innerText()), `count shows full total (${total})`);
     for (let i = 0; i < 6; i++) { await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(250); }
     const n1 = await p.locator(".card").count();

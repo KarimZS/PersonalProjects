@@ -447,5 +447,7 @@
       "note": "Numbered 10 of 10 in MinisGallery's listed order for Guests of Critical Role, which MinisGallery leaves unnumbered."
     }
   },
-  "aliases": {}
+  "aliases": {
+    "icons-of-the-realms-ghost-light/44-constrictor-snake": "icons-of-the-realms-ghost-light/44-giant-constrictor-snake"
+  }
 }

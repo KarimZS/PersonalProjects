@@ -11,7 +11,8 @@
   "products: product sets made from release-page listings that MinisGallery has no separate page for.",
   "parents: release a product set belongs to, when the automatic rules can't tell.",
   "same: listings that are one physical mini (identical picture file at a different address).",
-  "separate: listings with the same picture address that are different minis."
+  "separate: listings with the same picture address that are different minis.",
+  "ready: ids of upcoming sets (release date still ahead) to show anyway. Upcoming sets are otherwise hidden and not counted until their release date."
  ],
  "promo": [
   "icons-of-the-realms-spelljammer-adventures-in-space/young-lunar-dragon",
@@ -227,5 +228,6 @@
    "icons-of-the-realms-tiamat-premium-miniature/tiamat-2"
   ]
  ],
- "separate": []
+ "separate": [],
+ "ready": []
 }

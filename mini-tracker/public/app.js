@@ -30,6 +30,25 @@
   }
   const byKey = new Map(listings.map((m) => [m.key, m]));
 
+  // Upcoming sets: release date still ahead (and not listed under "ready" in data/organization.json). They stay in the
+  // data, with valid keys, but are neither shown nor counted until their release date. Admins are told when sets pass
+  // their release date without a catalog update (see the due banner).
+  const MONTHS = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+  const TODAY = new Date();
+  function releaseDate(set) { // "Oct 4, 2023" -> that day; "May 2027" -> the 1st; anything else -> null (shown)
+    const m = /^([A-Z][a-z]{2})(?: (\d{1,2}),)? (\d{4})$/.exec(set.release || "");
+    return m && m[1] in MONTHS ? new Date(+m[3], MONTHS[m[1]], m[2] ? +m[2] : 1) : null;
+  }
+  const READY = new Set(DATA.ready || []);
+  const isUpcoming = (set) => { const d = releaseDate(set); return !!d && d > TODAY && !READY.has(set.id); };
+  const upcomingSets = DATA.sets.filter(isUpcoming);
+  const upcomingIds = new Set(upcomingSets.map((x) => x.id));
+  const GRACE_DAYS = 7;
+  const dueSets = DATA.sets.filter((x) => { // released a while ago, but the catalog hasn't been refreshed since
+    const d = releaseDate(x);
+    return !!d && TODAY - d > GRACE_DAYS * 864e5 && (!x.minis.length || (DATA.scraped && new Date(DATA.scraped) < d));
+  });
+
   // Layout. "releases": each release shows its booster checklist plus its promos, with premium/boxed product sets
   // nested under it, and listings that are the same mini shown once (DATA.org, from data/organization.json).
   // "classic": MinisGallery's own categories (the default). Anyone can switch from the menu, or with ?layout=.
@@ -44,7 +63,7 @@
   const sameAs = new Map(); // key -> every key that is the same physical mini
   const movedTo = new Map(); // set id no longer shown -> where its minis are now
   if (RELEASES) {
-    sets = DATA.org.sets.map((e) => ({ ...e, minis: e.minis.map((k) => byKey.get(k)), promos: e.promos.map((k) => byKey.get(k)) }));
+    sets = DATA.org.sets.filter((e) => !upcomingIds.has(e.id) && !upcomingIds.has(e.parent)).map((e) => ({ ...e, minis: e.minis.map((k) => byKey.get(k)), promos: e.promos.map((k) => byKey.get(k)) }));
     for (const g of DATA.org.same) for (const k of g) sameAs.set(k, g);
     const byId = new Map(sets.map((x) => [x.id, x]));
     for (const set of sets) set.children = sets.filter((x) => x.parent === set.id);
@@ -55,7 +74,7 @@
       if (shown && shown.home) movedTo.set(set.id, shown.home.id);
     }
   } else {
-    sets = DATA.sets;
+    sets = DATA.sets.filter((x) => !upcomingIds.has(x.id));
     for (const set of sets) { set.promos = []; set.children = []; for (const m of set.minis) { m.home = set; m.promo = false; } }
   }
   const minis = sets.flatMap((s) => [...s.minis, ...s.promos]); // everything shown
@@ -88,7 +107,7 @@
     scopes.set(cat.id, cat);
     for (const g of cat.groups) if (g.name) scopes.set(g.id, { name: g.name, sets: g.sets, category: cat.name });
   }
-  const validScope = (id) => scopes.has(id) || setById.has(id);
+  const validScope = (id) => id === "my-minis" || scopes.has(id) || setById.has(id);
 
   function rarityClass(r) {
     if (/very rare|ultra rare|super rare/i.test(r)) return "r-veryrare";
@@ -121,21 +140,51 @@
 
   const ui = Object.assign({ set: ALL, status: "all", rarity: "", size: "", sort: "number", q: "", open: null, setSort: "release", startedOnly: false, layout: "classic" }, savedUi);
   ui.open = ui.open || { [categories[0].id]: true };
-  const persistUi = () => save(UI_KEY, { set: ui.set, status: ui.status, sort: ui.sort, open: ui.open, setSort: ui.setSort, startedOnly: ui.startedOnly, layout: ui.layout });
+  const persistUi = () => save(UI_KEY, { set: ui.set, status: ui.status, sort: ui.sort, open: ui.open, setSort: ui.setSort, startedOnly: ui.startedOnly, layout: ui.layout, dueSeen: ui.dueSeen });
   ui.q = ""; ui.rarity = ""; ui.size = "";
+
+  // Minis the user added themselves ("My minis"): not in the catalog, not counted in any progress. Guests keep them in
+  // this browser (CUSTOM_KEY, a new key; the permanent ones above are untouched); accounts keep them on the server.
+  const MY = "my-minis";
+  const CUSTOM_KEY = "mini-tracker:custom";
+  const mySet = { id: MY, name: "My minis", kind: "custom", category: "My minis", group: "", release: "", url: "", info: [], minis: [], promos: [], children: [] };
+  let customs = [], customByKey = new Map();
+  function setCustoms(list) {
+    customs = list;
+    mySet.minis = list.map((c, i) => {
+      const rarity = c.rarity || "";
+      return {
+        key: "custom/" + c.id, id: String(c.id), custom: true, c, order: i, promo: false, home: mySet, set: mySet,
+        number: c.number || "", name: c.name, rarity, size: c.size || "", image: c.image || "", page: "",
+        baseRarity: rarity.replace(/\s*\(?variant\)?/i, "").trim() || "Unknown", variant: false,
+        sizeGroup: SIZE_ORDER.includes(c.size) ? c.size : "Other",
+        num: parseInt(c.number, 10), numNorm: String(c.number || "").toLowerCase().replace(/[^a-z0-9]/g, ""),
+        search: [c.name, c.set || "", "my minis"].join(" ").toLowerCase(),
+      };
+    });
+    customByKey = new Map(mySet.minis.map((m) => [m.key, m]));
+  }
+  const findMini = (key) => byKey.get(key) || customByKey.get(key);
+  const loadGuestCustoms = () => { const v = load(CUSTOM_KEY, []); return Array.isArray(v) ? v : []; };
+  function saveGuestCustoms(list = customs) {
+    try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(list)); return true; } catch { return false; }
+  }
+  setCustoms(loadGuestCustoms());
 
   // A mini listed in several places is one mini: it shows the highest count saved under any of its keys, and a
   // change is saved under all of them (old keys keep working, and the classic layout stays in step).
   const keysOf = (m) => sameAs.get(m.key) || [m.key];
-  const count = (m) => Math.max(...keysOf(m).map((k) => col.owned[k] || 0));
-  const wished = (m) => keysOf(m).some((k) => col.wish[k]);
+  const count = (m) => (m.custom ? m.c.owned || 0 : Math.max(...keysOf(m).map((k) => col.owned[k] || 0)));
+  const wished = (m) => (m.custom ? !!m.c.wish : keysOf(m).some((k) => col.wish[k]));
 
   function setCount(m, n) {
     n = Math.max(0, Math.min(99, n));
+    if (m.custom) { m.c.owned = n; return persistCustom(m.c); }
     for (const k of keysOf(m)) if (n) col.owned[k] = n; else delete col.owned[k];
     persist();
   }
   function setWish(m, on) {
+    if (m.custom) { m.c.wish = on; return persistCustom(m.c); }
     for (const k of keysOf(m)) if (on) col.wish[k] = 1; else delete col.wish[k];
     persist();
   }
@@ -150,7 +199,7 @@
   const pctLabel = (s) => (s.n && s.owned === s.n ? "100%" : s.pct + "%");
 
   // ---------- rendering ----------
-  function currentSet() { return sets.find((s) => s.id === ui.set) || null; }
+  function currentSet() { return ui.set === MY ? mySet : sets.find((s) => s.id === ui.set) || null; }
   function scopeSets() { const s = currentSet(); return s ? [s] : scopes.get(ui.set).sets; }
   function scope() { const s = currentSet(); return s ? [...s.minis, ...s.promos] : ui.set === ALL ? minis : scopeSets().flatMap((x) => [...x.minis, ...x.promos]); }
   const mainOf = (list) => list.filter((m) => !m.promo);
@@ -218,6 +267,12 @@
     const shownChildren = (set) => (selfMatch(set) ? set.children.filter((c) => !ui.startedOnly || started(c)) : set.children.filter(selfMatch));
     const match = (set) => selfMatch(set) || shownChildren(set).length > 0;
     let html = scopeItem(ALL, "All sets", mainOf(minis), "all", (s) => `${s.owned} of ${s.n} minis · ${sets.length} sets`);
+    const myOwned = mySet.minis.filter((m) => count(m)).length;
+    if ((!q || "my minis".includes(q)) && (!ui.startedOnly || myOwned)) {
+      html += `<button class="set-item my-minis${ui.set === MY ? " active" : ""}" data-set="${MY}">
+        <div class="row"><span class="name">My minis</span><span class="pct">${mySet.minis.length || ""}</span></div>
+        <div class="meta">${mySet.minis.length ? `${myOwned} owned · not counted in progress` : "Add minis the catalog doesn't have"}</div></button>`;
+    }
     if (ui.setSort !== "release") {
       const rows = sets.filter((set) => counted(set).length && selfMatch(set)).map((set) => ({ set, s: stats(counted(set)) }));
       rows.sort((a, b) => SET_SORTS[ui.setSort](a, b) || a.set.name.localeCompare(b.set.name));
@@ -267,6 +322,18 @@
 
   function renderSetHeader() {
     const set = currentSet();
+    if (set === mySet) {
+      const owned = set.minis.filter((m) => count(m)).length;
+      $("setHeader").innerHTML = `
+        <div><h2>My minis</h2><div class="meta">Minis you've added that aren't in the catalog · not counted in any progress</div></div>
+        <div class="set-stats">
+          <div class="stat"><b>${owned}</b><span>Owned</span></div>
+          <div class="stat"><b>${set.minis.length}</b><span>Added</span></div>
+        </div>
+        <div class="set-actions"><button class="btn primary" data-add-mini>Add a mini</button></div>`;
+      document.title = "My minis · Mini Tracker";
+      return;
+    }
     const s = stats(set ? counted(set) : mainOf(scope()));
     const p = stats(set ? (set.kind === "promos" ? [] : set.promos) : promosOf(scope()));
     const done = s.n && s.owned === s.n;
@@ -346,8 +413,8 @@
     const c = count(m);
     const wish = wished(m);
     return `<article class="card${c ? " owned" : ""}" data-key="${esc(m.key)}">
-      <button class="img" data-action="detail" aria-label="View ${esc(m.name)}">
-        <img loading="lazy" decoding="async" src="${esc(m.image)}" alt="" onerror="this.parentNode.classList.add('broken')">
+      <button class="img${m.image ? "" : " broken"}" data-action="detail" aria-label="View ${esc(m.name)}">
+        ${m.image ? `<img loading="lazy" decoding="async" src="${esc(m.image)}" alt="" onerror="this.parentNode.classList.add('broken')">` : ""}
       </button>
       <button class="num" data-action="toggle" title="${c ? "Mark as not owned" : "Mark as owned"}"
         aria-pressed="${!!c}">${esc(m.number || "—")}</button>
@@ -355,11 +422,13 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>
       </button>
       <div class="body">
-        <a class="name" href="${esc(miniUrl(m))}" target="_blank" rel="noopener" title="View on MinisGallery">${esc(m.name)}${EXT}</a>
+        ${m.custom ? `<span class="name">${esc(m.name)}</span>`
+          : `<a class="name" href="${esc(miniUrl(m))}" target="_blank" rel="noopener" title="View on MinisGallery">${esc(m.name)}${EXT}</a>`}
         <div class="tags">
-          <span class="tag rarity ${rarityClass(m.rarity)}">${esc(m.rarity || "Unknown")}</span>
+          ${m.custom && !m.rarity ? "" : `<span class="tag rarity ${rarityClass(m.rarity)}">${esc(m.rarity || "Unknown")}</span>`}
           ${m.size ? `<span class="tag">${esc(m.size)}</span>` : ""}
           ${m.promo && m.baseRarity !== "Promo" ? `<span class="tag rarity r-promo">Promo</span>` : ""}
+          ${m.custom && m.c.set ? `<span class="tag set" title="${esc(m.c.set)}">${esc(m.c.set)}</span>` : ""}
           ${showSet ? `<span class="tag set" title="${esc(m.home.name)}">${esc(m.home.name)}</span>` : ""}
         </div>
         <div class="counter">
@@ -388,7 +457,7 @@
     drawMore();
     $("empty").hidden = list.length > 0 || scope().length === 0;
     $("resultCount").textContent = scope().length === 0
-      ? "This set's minis haven't been listed yet."
+      ? (currentSet() === mySet ? "You haven't added any minis yet. Tap Add a mini." : "This set's minis haven't been listed yet.")
       : `Showing ${list.length} of ${scope().length} minis`;
   }
 
@@ -476,6 +545,7 @@
 
   // ---------- detail dialog ----------
   function openDetail(m) {
+    if (m.custom) return openCustomDetail(m);
     const c = count(m);
     $("detailBody").innerHTML = `
       <img src="${esc(m.image)}" alt="${esc(m.name)}">
@@ -504,7 +574,7 @@
   $("detailBody").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-action]");
     if (!btn) return;
-    const m = byKey.get(btn.closest("[data-key]").dataset.key);
+    const m = findMini(btn.closest("[data-key]").dataset.key);
     setCount(m, count(m) + (btn.dataset.action === "inc" ? 1 : -1));
     const c = count(m);
     $("detailBody").querySelector("output").textContent = c + " owned";
@@ -530,11 +600,242 @@
     toastTimer = setTimeout(() => (t.hidden = true), 5000);
   }
 
+  // ---------- minis you add ----------
+  const CUSTOM_RARITIES = ["Common", "Uncommon", "Rare", "Very Rare", "Ultra Rare", "Super Rare", "Unique", "Chase", "Promo"];
+  const CUSTOM_SIZES = [...SIZE_ORDER, "Accessory"];
+  const customDirty = new Set(); // account minis whose count changed and hasn't reached the server
+  let customTimer = null;
+
+  function persistCustom(c) {
+    if (!user) { if (!saveGuestCustoms()) toast("Couldn't save: this browser's storage is full."); return; }
+    customDirty.add(String(c.id));
+    scheduleCustomSync();
+  }
+  function scheduleCustomSync(delay = 500) {
+    setSyncState("saving");
+    clearTimeout(customTimer);
+    customTimer = setTimeout(flushCustoms, delay);
+  }
+  async function flushCustoms() {
+    if (!user || !customDirty.size) return;
+    try {
+      for (const id of [...customDirty]) {
+        const c = customs.find((x) => String(x.id) === id);
+        if (c) await api("PATCH", "/custom-minis/" + id, { owned: c.owned, wish: !!c.wish });
+        customDirty.delete(id);
+      }
+      setSyncState(pendingItems().length ? "saving" : "saved");
+    } catch (err) {
+      if (err.status === 401) signedOut("You were logged out. Log in again to keep saving your collection.");
+      else { setSyncState("error"); customTimer = setTimeout(flushCustoms, 5000); }
+    }
+  }
+
+  async function createCustom(fields, image) {
+    if (user) return (await api("POST", "/custom-minis", { ...fields, ...(image ? { image } : {}) })).mini;
+    return { id: "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...fields, image: image || "" };
+  }
+
+  // Phone photos are several MB: shrink to ~800px JPEG (about 100 KB) before saving or uploading.
+  function shrinkPhoto(file, max = 800) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(img.naturalWidth * k)); cv.height = Math.max(1, Math.round(img.naturalHeight * k));
+        const ctx = cv.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        resolve(cv.toDataURL("image/jpeg", 0.82));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Couldn't read that photo. Try another one.")); };
+      img.src = url;
+    });
+  }
+
+  function showOverlay() { $("detail").hidden = false; document.body.classList.add("noscroll"); $("detail").scrollTop = 0; }
+
+  function openCustomForm(existing) {
+    const c = existing || { name: "", set: "", number: "", rarity: "", size: "", note: "", suggest: false, image: "" };
+    const photo = { data: "", removed: false };
+    const opts = (list, cur) => `<option value="">—</option>` + list.map((o) => `<option${o === cur ? " selected" : ""}>${esc(o)}</option>`).join("");
+    $("detailBody").innerHTML = `
+      <form class="custom-form" id="customForm" novalidate>
+        <h3>${existing ? "Edit mini" : "Add a mini"}</h3>
+        <div class="photo-row">
+          <div class="photo-preview${c.image ? "" : " empty"}" id="photoPreview">${c.image ? `<img src="${esc(c.image)}" alt="">` : "<span>No photo</span>"}</div>
+          <div class="photo-actions">
+            <label class="btn">Take a photo<input type="file" id="photoCamera" accept="image/*" capture="environment" hidden></label>
+            <label class="btn">Choose a photo<input type="file" id="photoPick" accept="image/*" hidden></label>
+            <button type="button" class="btn" id="photoRemove"${c.image ? "" : " hidden"}>Remove photo</button>
+          </div>
+        </div>
+        <label>Name<input id="cf_name" maxlength="120" autocomplete="off" value="${esc(c.name)}"></label>
+        <label>Set or source (optional)<input id="cf_set" maxlength="120" autocomplete="off" placeholder="e.g. WizKids holiday promo" value="${esc(c.set || "")}"></label>
+        <div class="row2">
+          <label>Number<input id="cf_number" maxlength="20" autocomplete="off" value="${esc(c.number || "")}"></label>
+          ${existing ? "" : `<label>Status<select id="cf_status"><option value="owned">I own it</option><option value="wish">Wishlist</option></select></label>`}
+        </div>
+        <div class="row2">
+          <label>Rarity<select id="cf_rarity">${opts(CUSTOM_RARITIES, c.rarity)}</select></label>
+          <label>Size<select id="cf_size">${opts(CUSTOM_SIZES, c.size)}</select></label>
+        </div>
+        <label>Note (optional)<textarea id="cf_note" maxlength="500" rows="2">${esc(c.note || "")}</textarea></label>
+        <label class="check"><input type="checkbox" id="cf_suggest"${c.suggest ? " checked" : ""}>
+          <span>Suggest this for the catalog<small>Tells the site owner it's missing, so it can be added for everyone. Your photo and details are shared with them only if you tick this.</small></span></label>
+        <p class="form-error" id="cf_error" role="alert" hidden></p>
+        <div class="form-actions"><button type="submit" class="btn primary" id="cf_save">Save</button><button type="button" class="btn" id="cf_cancel">Cancel</button></div>
+      </form>`;
+    showOverlay();
+    const showErr = (msg) => { $("cf_error").textContent = msg; $("cf_error").hidden = !msg; };
+    const preview = (url) => {
+      $("photoPreview").className = "photo-preview" + (url ? "" : " empty");
+      $("photoPreview").innerHTML = url ? `<img src="${esc(url)}" alt="">` : "<span>No photo</span>";
+      $("photoRemove").hidden = !url;
+    };
+    const onPhoto = async (e) => {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      showErr("");
+      try { photo.data = await shrinkPhoto(file); photo.removed = false; preview(photo.data); } catch (err) { showErr(err.message); }
+    };
+    $("photoCamera").addEventListener("change", onPhoto);
+    $("photoPick").addEventListener("change", onPhoto);
+    $("photoRemove").addEventListener("click", () => { photo.data = ""; photo.removed = true; preview(""); });
+    $("cf_cancel").addEventListener("click", closeDetail);
+    $("customForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = $("cf_name").value.trim();
+      if (!name) return showErr("Give the mini a name.");
+      const fields = { name, set: $("cf_set").value.trim(), number: $("cf_number").value.trim(), rarity: $("cf_rarity").value,
+        size: $("cf_size").value, note: $("cf_note").value.trim(), suggest: $("cf_suggest").checked };
+      $("cf_save").disabled = true;
+      showErr("");
+      try {
+        let list;
+        if (existing) {
+          let patch = { ...fields };
+          if (user) {
+            if (photo.data) patch.image = photo.data; else if (photo.removed) patch.removeImage = true;
+            Object.assign(existing, (await api("PATCH", "/custom-minis/" + existing.id, patch)).mini);
+          } else {
+            Object.assign(existing, fields, photo.data ? { image: photo.data } : photo.removed ? { image: "" } : {});
+          }
+          list = [...customs];
+        } else {
+          const wish = $("cf_status").value === "wish";
+          list = [...customs, await createCustom({ ...fields, owned: wish ? 0 : 1, wish }, photo.data)];
+        }
+        if (!user && !saveGuestCustoms(list)) throw new Error("This browser's storage is full. Remove a photo or another added mini first.");
+        setCustoms(list);
+        closeDetail();
+        selectSet(MY);
+        toast(existing ? `Saved ${name}` : `Added ${name} to My minis`);
+      } catch (err) {
+        showErr(err.message || "Couldn't save. Please try again.");
+        $("cf_save").disabled = false;
+      }
+    });
+  }
+
+  function openCustomDetail(m) {
+    const c = m.c, n = count(m);
+    $("detailBody").innerHTML = `
+      ${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}">` : `<div class="no-photo">No photo</div>`}
+      <div class="info" data-ckey="${esc(m.key)}">
+        <h3>${esc(c.name)}</h3>
+        <div class="tags">
+          <span class="tag set">My minis</span>
+          ${c.rarity ? `<span class="tag rarity ${rarityClass(c.rarity)}">${esc(c.rarity)}</span>` : ""}
+          ${c.size ? `<span class="tag">${esc(c.size)}</span>` : ""}
+          ${c.number ? `<span class="tag">#${esc(c.number)}</span>` : ""}
+          ${c.set ? `<span class="tag set">${esc(c.set)}</span>` : ""}
+          ${c.suggest ? `<span class="tag">Suggested for the catalog</span>` : ""}
+        </div>
+        ${c.note ? `<p class="custom-note">${esc(c.note)}</p>` : ""}
+        <div class="counter">
+          <button data-caction="dec" aria-label="Remove one" ${n ? "" : "disabled"}>−</button>
+          <output>${n} owned</output>
+          <button data-caction="inc" aria-label="Add one">+</button>
+        </div>
+        <div class="form-actions">
+          <button class="btn" data-caction="edit">Edit</button>
+          <button class="btn danger" data-caction="delete">Delete…</button>
+        </div>
+      </div>`;
+    showOverlay();
+  }
+  async function deleteCustom(m) {
+    try {
+      if (user) await api("DELETE", "/custom-minis/" + m.c.id, {});
+      const next = customs.filter((x) => x !== m.c);
+      if (!user && !saveGuestCustoms(next)) throw new Error("This browser's storage is full.");
+      customDirty.delete(String(m.c.id));
+      setCustoms(next);
+      closeDetail();
+      renderAll();
+      toast(`Deleted ${m.c.name}`);
+    } catch (err) {
+      toast("Couldn't delete: " + err.message);
+    }
+  }
+  $("detailBody").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-caction]");
+    if (!btn) return;
+    const m = findMini(btn.closest("[data-ckey]").dataset.ckey);
+    if (!m) return;
+    switch (btn.dataset.caction) {
+      case "inc": case "dec": {
+        setCount(m, count(m) + (btn.dataset.caction === "inc" ? 1 : -1));
+        const n = count(m);
+        $("detailBody").querySelector("output").textContent = n + " owned";
+        $("detailBody").querySelector("[data-caction=dec]").disabled = !n;
+        refreshAfterChange(m);
+        break;
+      }
+      case "edit": openCustomForm(m.c); break;
+      case "delete":
+        if (btn.dataset.armed) deleteCustom(m);
+        else { // two taps, so it can't happen by accident
+          btn.dataset.armed = "1"; btn.textContent = "Tap again to delete";
+          setTimeout(() => { delete btn.dataset.armed; btn.textContent = "Delete…"; }, 4000);
+        }
+        break;
+    }
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-add-mini]")) return;
+    $("menu").hidden = true;
+    closeSidebar();
+    openCustomForm();
+  });
+  $("addMiniBtn").addEventListener("click", () => { $("menu").hidden = true; openCustomForm(); });
+
+  // ---------- upcoming sets (admin) ----------
+  function openUpcoming() {
+    const li = (x) => `<li><b>${esc(x.name)}</b> · ${esc(x.release)} · ${x.minis.length ? x.minis.length + " minis listed" : "no minis listed yet"}</li>`;
+    $("detailBody").innerHTML = `<div class="info wide">
+      <h3>Upcoming sets (${upcomingSets.length})</h3>
+      <p>Kept in the data but hidden and not counted until their release date. To show one earlier, add its id to "ready" in data/organization.json.</p>
+      <ul class="plain-list">${upcomingSets.map(li).join("") || "<li>None</li>"}</ul>
+      <h3>Past release, catalog needs an update (${dueSets.length})</h3>
+      <p>These came out after the catalog was last refreshed (${esc(DATA.scraped || "unknown")}) or have no minis listed yet.</p>
+      <ul class="plain-list">${dueSets.map(li).join("") || "<li>None</li>"}</ul></div>`;
+    showOverlay();
+  }
+  $("upcomingBtn").addEventListener("click", () => { $("menu").hidden = true; openUpcoming(); });
+  const dueSignature = dueSets.map((x) => x.id).join(",");
+  $("dueDetails").addEventListener("click", openUpcoming);
+  $("dismissDue").addEventListener("click", () => { ui.dueSeen = dueSignature; persistUi(); updateBanner(); });
+
   // ---------- events ----------
   $("grid").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-action]");
     if (!btn) return;
-    const m = byKey.get(btn.closest(".card").dataset.key);
+    const m = findMini(btn.closest(".card").dataset.key);
     switch (btn.dataset.action) {
       case "inc": setCount(m, count(m) + 1); break;
       case "dec": setCount(m, count(m) - 1); break;
@@ -658,7 +959,9 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { $("menu").hidden = true; closeSidebar(); closeDetail(); } });
 
   $("exportBtn").addEventListener("click", () => {
-    const payload = { app: "mini-tracker", version: 1, exported: new Date().toISOString(), owned: col.owned, wish: col.wish };
+    // "custom" is new: minis you added (without photos). Older exports lack it and still import.
+    const custom = customs.map(({ name, set, number, rarity, size, note, owned, wish, suggest }) => ({ name, set, number, rarity, size, note, owned, wish: !!wish, suggest: !!suggest }));
+    const payload = { app: "mini-tracker", version: 1, exported: new Date().toISOString(), owned: col.owned, wish: col.wish, custom };
     const blob = new Blob([JSON.stringify(payload, null, 1)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -682,8 +985,19 @@
       col.wish = {};
       for (const k of Object.keys(data.wish || {})) if (byKey.has(k)) col.wish[k] = 1;
       persist();
+      // Minis you'd added: recreated unless one with the same name, set and number is already here.
+      let addedCustom = 0;
+      const same = (a, b) => ["name", "set", "number"].every((f) => String(a[f] || "").toLowerCase() === String(b[f] || "").toLowerCase());
+      for (const c of Array.isArray(data.custom) ? data.custom : []) {
+        if (!c || !String(c.name || "").trim() || customs.some((x) => same(x, c))) continue;
+        const f = { name: c.name, set: c.set || "", number: c.number || "", rarity: c.rarity || "", size: c.size || "", note: c.note || "",
+          owned: Math.max(0, Math.min(99, c.owned | 0)), wish: !!c.wish, suggest: !!c.suggest };
+        try { setCustoms([...customs, await createCustom(f)]); addedCustom++; } catch { break; }
+      }
+      if (addedCustom && !user) saveGuestCustoms();
       renderAll();
-      toast(`Imported ${Object.keys(col.owned).length} owned minis`, () => { col.owned = prev.owned; col.wish = prev.wish; persist(); renderAll(); });
+      toast(`Imported ${Object.keys(col.owned).length} owned minis` + (addedCustom ? ` and ${addedCustom} added mini${addedCustom === 1 ? "" : "s"}` : ""),
+        () => { col.owned = prev.owned; col.wish = prev.wish; persist(); renderAll(); });
     } catch (err) {
       toast("Couldn't import that file: " + err.message);
     }
@@ -795,8 +1109,10 @@
       for (const k of Object.keys(local.wish || {})) if (byKey.has(k) && !col.wish[k]) { col.wish[k] = 1; added++; }
     }
     try { localStorage.removeItem(STORE_KEY); } catch { /* ignore */ }
+    const movedMinis = await loadAccountCustoms();
     renderAccount();
     renderAll();
+    if (movedMinis) toast(`Added ${movedMinis} mini${movedMinis === 1 ? "" : "s"} you'd added in this browser to your account`);
     if (added) {
       scheduleSync(0);
       toast(`Added ${added} mini${added === 1 ? "" : "s"} saved in this browser to your account`);
@@ -805,8 +1121,29 @@
     }
   }
 
+  // Account minis come from the server. Minis added as a guest move up one by one; they leave this browser only once the
+  // server has them, so a failure keeps the rest where they are.
+  async function loadAccountCustoms() {
+    let list;
+    try { list = (await api("GET", "/custom-minis")).minis; } catch { return 0; }
+    const guest = loadGuestCustoms();
+    let moved = 0;
+    for (const g of guest) {
+      try {
+        list.push((await api("POST", "/custom-minis", { name: g.name, set: g.set, number: g.number, rarity: g.rarity, size: g.size,
+          note: g.note, owned: g.owned, wish: !!g.wish, suggest: !!g.suggest, ...(g.image ? { image: g.image } : {}) })).mini);
+        moved++;
+      } catch { break; }
+    }
+    if (moved) saveGuestCustoms(guest.slice(moved));
+    setCustoms(list);
+    return moved;
+  }
   function signedOut(message) {
     clearTimeout(syncTimer);
+    clearTimeout(customTimer);
+    customDirty.clear();
+    setCustoms(loadGuestCustoms());
     user = null;
     col = { owned: {}, wish: {} };
     synced = { owned: {}, wish: {} };
@@ -820,7 +1157,7 @@
     $("openMenuUser").hidden = !user;
     $("openMenu").hidden = !!user;
     $("logoutBtn").hidden = !user;
-    $("backupCollectionBtn").hidden = $("backupUsersBtn").hidden = !(user && user.admin);
+    $("backupCollectionBtn").hidden = $("backupUsersBtn").hidden = $("backupCustomBtn").hidden = $("upcomingBtn").hidden = !(user && user.admin);
     $("avatarInitial").textContent = user ? user.email[0].toUpperCase() : "";
     $("menuAccount").innerHTML = user
       ? `<div class="who">${esc(user.email)}</div><div class="sync-text"></div>`
@@ -835,6 +1172,12 @@
   function updateBanner() {
     const dismissed = load(UI_KEY + ":banner", false);
     $("guestBanner").hidden = !accountsAvailable || !!user || dismissed || !Object.keys(col.owned).length;
+    // Admins only: sets that came out since the catalog was last updated (a new set of them re-shows it).
+    $("dueBanner").hidden = !(user && user.admin && dueSets.length && ui.dueSeen !== dueSets.map((x) => x.id).join(","));
+    if (!$("dueBanner").hidden) {
+      const names = dueSets.slice(0, 3).map((x) => x.name).join(", ") + (dueSets.length > 3 ? ` and ${dueSets.length - 3} more` : "");
+      $("dueText").textContent = `${dueSets.length} set${dueSets.length === 1 ? " is" : "s are"} past release date since the catalog was last updated: ${names}. Time for an update.`;
+    }
   }
   $("dismissBanner").addEventListener("click", () => { save(UI_KEY + ":banner", true); updateBanner(); });
 
@@ -862,6 +1205,7 @@
   });
   // Admin only: the server answers 404 for everyone else.
   $("backupCollectionBtn").addEventListener("click", () => { $("menu").hidden = true; location.href = "/api/admin/export/collection.csv"; });
+  $("backupCustomBtn").addEventListener("click", () => { $("menu").hidden = true; location.href = "/api/admin/export/custom-minis.csv"; });
   $("backupUsersBtn").addEventListener("click", () => { $("menu").hidden = true; location.href = "/api/admin/export/users.csv"; });
 
   $("logoutBtn").addEventListener("click", async () => {

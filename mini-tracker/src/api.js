@@ -162,6 +162,120 @@ router.get("/admin/export/collection.csv", requireAdmin, wrap(async (req, res) =
   sendCsv(res, "collection", ["user_id", "email", "mini_key", "owned", "wish", "updated_at"], rows);
 }));
 
+// ---------- minis the user adds ----------
+const MAX_CUSTOM = 300;           // per account
+const MAX_IMAGE_BYTES = 500 * 1024; // the app shrinks photos to ~100 KB first
+const IMAGE_TYPES = { "image/jpeg": [0xff, 0xd8, 0xff], "image/png": [0x89, 0x50, 0x4e, 0x47], "image/webp": [0x52, 0x49, 0x46, 0x46] };
+const customCols = "id, name, set_name, number, rarity, size, note, owned, wish, suggest, (image IS NOT NULL) AS has_image, (extract(epoch FROM updated_at) * 1000)::bigint AS version";
+const customOut = (r) => ({ id: r.id, name: r.name, set: r.set_name, number: r.number, rarity: r.rarity, size: r.size, note: r.note, owned: r.owned, wish: r.wish, suggest: r.suggest, image: r.has_image ? `/api/custom-minis/${r.id}/image?v=${r.version}` : "" });
+const text = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+
+// "data:image/jpeg;base64,...." -> { type, bytes }, or an error message.
+function parseImage(dataUrl) {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ""));
+  if (!m) return { error: "Use a JPEG, PNG or WebP photo." };
+  const bytes = Buffer.from(m[2], "base64");
+  if (bytes.length > MAX_IMAGE_BYTES) return { error: "That photo is too large." };
+  if (!IMAGE_TYPES[m[1]].every((b, i) => bytes[i] === b)) return { error: "That isn't a valid photo." };
+  return { type: m[1], bytes };
+}
+
+// Fields shared by create and update; returns only what was sent.
+function customFields(body) {
+  const f = {};
+  if ("name" in body) f.name = text(body.name, 120);
+  if ("set" in body) f.set_name = text(body.set, 120);
+  if ("number" in body) f.number = text(body.number, 20);
+  if ("rarity" in body) f.rarity = text(body.rarity, 30);
+  if ("size" in body) f.size = text(body.size, 30);
+  if ("note" in body) f.note = text(body.note, 500);
+  if ("owned" in body) f.owned = Math.max(0, Math.min(99, Number.parseInt(body.owned, 10) || 0));
+  if ("wish" in body) f.wish = !!body.wish;
+  if ("suggest" in body) f.suggest = !!body.suggest;
+  return f;
+}
+
+router.get("/custom-minis", auth.requireUser, wrap(async (req, res) => {
+  const { rows } = await pool.query(`SELECT ${customCols} FROM custom_minis WHERE user_id = $1 ORDER BY id`, [req.user.id]);
+  res.json({ minis: rows.map(customOut) });
+}));
+
+router.post("/custom-minis", auth.requireUser, wrap(async (req, res) => {
+  const f = customFields(req.body || {});
+  if (!f.name) return res.status(400).json({ error: "Give the mini a name." });
+  let img = { type: null, bytes: null };
+  if (req.body.image) {
+    img = parseImage(req.body.image);
+    if (img.error) return res.status(400).json({ error: img.error });
+  }
+  const { rows: [{ n }] } = await pool.query("SELECT count(*)::int AS n FROM custom_minis WHERE user_id = $1", [req.user.id]);
+  if (n >= MAX_CUSTOM) return res.status(400).json({ error: `You can add up to ${MAX_CUSTOM} minis.` });
+  const { rows } = await pool.query(
+    `INSERT INTO custom_minis (user_id, name, set_name, number, rarity, size, note, owned, wish, suggest, image, image_type)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING ${customCols}`,
+    [req.user.id, f.name, f.set_name || "", f.number || "", f.rarity || "", f.size || "", f.note || "",
+      f.owned ?? 1, f.wish ?? false, f.suggest ?? false, img.bytes, img.type]
+  );
+  res.status(201).json({ mini: customOut(rows[0]) });
+}));
+
+router.patch("/custom-minis/:id", auth.requireUser, wrap(async (req, res) => {
+  if (!/^\d+$/.test(req.params.id)) return res.status(404).json({ error: "Not found." });
+  const f = customFields(req.body || {});
+  if ("name" in f && !f.name) return res.status(400).json({ error: "Give the mini a name." });
+  const sets = [], vals = [];
+  const add = (col, v) => { vals.push(v); sets.push(`${col} = $${vals.length}`); };
+  for (const [col, v] of Object.entries(f)) add(col, v);
+  if (req.body?.removeImage) { add("image", null); add("image_type", null); }
+  else if (req.body?.image) {
+    const img = parseImage(req.body.image);
+    if (img.error) return res.status(400).json({ error: img.error });
+    add("image", img.bytes); add("image_type", img.type);
+  }
+  if (!sets.length) return res.status(400).json({ error: "Nothing to change." });
+  vals.push(req.params.id, req.user.id);
+  const { rows } = await pool.query(
+    `UPDATE custom_minis SET ${sets.join(", ")}, updated_at = now() WHERE id = $${vals.length - 1} AND user_id = $${vals.length} RETURNING ${customCols}`,
+    vals
+  );
+  if (!rows[0]) return res.status(404).json({ error: "Not found." });
+  res.json({ mini: customOut(rows[0]) });
+}));
+
+router.delete("/custom-minis/:id", auth.requireUser, wrap(async (req, res) => {
+  if (!/^\d+$/.test(req.params.id)) return res.status(404).json({ error: "Not found." });
+  await pool.query("DELETE FROM custom_minis WHERE id = $1 AND user_id = $2", [req.params.id, req.user.id]);
+  res.json({ ok: true });
+}));
+
+async function sendCustomImage(res, where, vals) {
+  const { rows } = await pool.query(`SELECT image, image_type FROM custom_minis WHERE ${where} AND image IS NOT NULL`, vals);
+  if (!rows[0]) return res.status(404).end();
+  res.setHeader("Content-Type", rows[0].image_type);
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Cache-Control", "private, max-age=31536000, immutable"); // the URL carries ?v=<last change>
+  res.send(rows[0].image);
+}
+router.get("/custom-minis/:id/image", auth.requireUser, wrap(async (req, res) => {
+  if (!/^\d+$/.test(req.params.id)) return res.status(404).end();
+  await sendCustomImage(res, "id = $1 AND user_id = $2", [req.params.id, req.user.id]);
+}));
+
+// Admin: every added mini (a backup), and the pictures of the ones their owners suggested for the catalog.
+router.get("/admin/export/custom-minis.csv", requireAdmin, wrap(async (req, res) => {
+  const { rows } = await pool.query(
+    `SELECT c.id, c.user_id, u.email, c.name, c.set_name, c.number, c.rarity, c.size, c.note, c.owned, c.wish, c.suggest,
+            (c.image IS NOT NULL) AS has_image, c.created_at
+     FROM custom_minis c JOIN users u ON u.id = c.user_id ORDER BY c.suggest DESC, c.id`
+  );
+  for (const r of rows) r.image_url = r.has_image && r.suggest ? `/api/admin/custom-minis/${r.id}/image` : "";
+  sendCsv(res, "custom-minis", ["id", "user_id", "email", "name", "set_name", "number", "rarity", "size", "note", "owned", "wish", "suggest", "has_image", "image_url", "created_at"], rows);
+}));
+router.get("/admin/custom-minis/:id/image", requireAdmin, wrap(async (req, res) => {
+  if (!/^\d+$/.test(req.params.id)) return res.status(404).end();
+  await sendCustomImage(res, "id = $1 AND suggest", [req.params.id]);
+}));
+
 router.use((req, res) => res.status(404).json({ error: "Not found." }));
 // eslint-disable-next-line no-unused-vars
 router.use((err, req, res, next) => {

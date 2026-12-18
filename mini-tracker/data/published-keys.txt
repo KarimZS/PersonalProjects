@@ -3386,3 +3386,10 @@ icons-of-the-realms-wild-shape-and-polymorph-2/15-giant-wolf-spider
 icons-of-the-realms-wild-shape-and-polymorph-2/9-owl
 icons-of-the-realms-zuggtmoy-demon-queen-of-fungi/zuggtmoy-demon-queen-of-fungi
 wizkids-promo-turkey-zombie/turkey-zombie
+icons-of-the-realms-spell-effects-elminsters-areas-of-effect/cloud-of-daggers
+icons-of-the-realms-spell-effects-elminsters-areas-of-effect/grease
+icons-of-the-realms-spell-effects-elminsters-areas-of-effect/shatter
+icons-of-the-realms-spell-effects-elminsters-areas-of-effect/slow
+icons-of-the-realms-spell-effects-elminsters-areas-of-effect/spike-growth
+icons-of-the-realms-spell-effects-elminsters-areas-of-effect/thunderwave
+icons-of-the-realms-spell-effects-wall-of-stone/wall-of-stone

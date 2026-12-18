@@ -107,6 +107,22 @@ unaffected, and the app shows the correction and what MinisGallery lists. Correc
 If MinisGallery later fixes a mini itself, its key changes and the scraper stops. Add an `aliases` entry from the new key
 to the old one, and the mini keeps its key.
 
+### Upcoming sets
+
+A set whose release date is still ahead (`May 2027` counts from the 1st) is kept in the data but hidden and not counted
+until that date, or until its id is listed under `ready` in `data/organization.json`. Admins (`ADMIN_EMAILS`) get a
+banner when sets have passed their release date, a week of grace later, without a catalog refresh since (or with no minis
+listed yet), and an **Upcoming sets…** menu item that lists both groups.
+
+### My minis (Add a mini)
+
+Anyone can add a mini the catalog lacks (name, optional set, number, rarity, size, note and a photo taken or chosen on
+the device; photos are shrunk to ~800px JPEG). They appear in a **My minis** set and are not counted in any progress.
+Guests keep them in the browser (`mini-tracker:custom`); accounts keep them in the `custom_minis` table, and guest
+minis move into the account on login. Ticking **Suggest this for the catalog** flags a mini for the admin: the admin
+menu's **Backup: added minis (CSV)** lists every added mini, suggestions first, with a photo link for the suggested
+ones. Add the good ones to `data/additions.json` so everyone gets them.
+
 ### Minis MinisGallery doesn't list
 
 Add a set to `data/additions.json` (see its `_readme`) and run `python3 scripts/scrape.py --apply-corrections`. Its minis

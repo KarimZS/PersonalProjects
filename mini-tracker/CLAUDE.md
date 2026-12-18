@@ -24,8 +24,14 @@ pushing; `main` auto-deploys to production.
   switch reads → (leave the old one). Each migration runs in a transaction.
 - **The server never deletes collection rows except on explicit user action:** setting a mini to 0 owned and not
   wishlisted, or deleting the account. Unknown or retired keys are ignored on write, never deleted.
-- **Browser storage keys are permanent:** `dnd-mini-tracker:v1` (guest collection) and `dnd-mini-tracker:ui`.
-  They keep the app's old name on purpose. Renaming them would wipe guests' collections.
+- **Browser storage keys are permanent:** `dnd-mini-tracker:v1` (guest collection), `dnd-mini-tracker:ui` and
+  `mini-tracker:custom` (guest "My minis", with photos). The first two keep the app's old name on purpose. Renaming
+  any of them would wipe guests' data.
+- **Minis users add themselves** live in the `custom_minis` table (migration 002; never drop or truncate it). A row
+  is deleted only when its owner deletes it or deletes the account. Guest minis leave the browser only after the
+  server has accepted them.
+- **Upcoming sets** (release date ahead, not in `ready` in `data/organization.json`) are hidden and uncounted by the
+  app but stay in the data with valid keys. Never drop them from the data.
 - **Export format** (`{ owned, wish }` keyed by mini key) must stay importable. Old exports must keep working.
 - **Don't reset or recreate** the Railway Postgres service or its volume, and don't change `DATABASE_URL`
   to a different database, without an explicit request and a verified backup.

@@ -32,11 +32,14 @@
     </button>
     <div class="menu" id="menu" hidden>
       <div class="menu-account" id="menuAccount"></div>
+      <button id="addMiniBtn">Add a mini…</button>
       <button id="exportBtn">Export collection (JSON)</button>
       <button id="importBtn">Import collection…</button>
       <button id="layoutBtn" hidden></button>
       <button id="backupCollectionBtn" hidden>Backup: all collections (CSV)</button>
       <button id="backupUsersBtn" hidden>Backup: all accounts (CSV)</button>
+      <button id="backupCustomBtn" hidden>Backup: added minis (CSV)</button>
+      <button id="upcomingBtn" hidden>Upcoming sets…</button>
       <button id="logoutBtn" hidden>Log out</button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
@@ -46,6 +49,14 @@
     <span>Your collection is only saved in this browser. <strong>Create a free account</strong> to keep it safe and use it on any device.</span>
     <button class="btn primary" data-auth="signup">Create account</button>
     <button class="icon-btn" id="dismissBanner" aria-label="Dismiss">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
+  <div class="guest-banner" id="dueBanner" hidden>
+    <span id="dueText"></span>
+    <button class="btn" id="dueDetails">Details</button>
+    <button class="icon-btn" id="dismissDue" aria-label="Dismiss">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>

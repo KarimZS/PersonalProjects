@@ -173,7 +173,7 @@ def apply_additions(sets):
             print(f"NOTE: MinisGallery now has a set with id {add['id']}; the addition can be removed")
             continue
         s = {"id": add["id"], "name": add["name"], "info": add.get("info", []), "release": add.get("release", ""),
-             "url": add["url"], "category": add["category"], "group": add.get("group", ""), "minis": []}
+             "url": add["url"], "category": add["category"], "group": add.get("group", ""), "minis": [], "added": True}
         seen = {}
         for m in add["minis"]:
             m = {"number": "", "rarity": "", "size": "", "image": BASE + "images/minis/unknown.jpg", "page": "", **m}
@@ -195,7 +195,7 @@ def main():
     if "--apply-corrections" in sys.argv:
         # Re-apply data/corrections.json to the current catalog without re-scraping MinisGallery.
         current = json.loads(OUT.read_text())
-        sets, scraped = current["sets"], current.get("scraped")
+        sets, scraped = [x for x in current["sets"] if not x.get("added")], current.get("scraped")  # additions are re-read below
         for st in sets:  # back to MinisGallery's values first, so removed/changed corrections take effect
             for m in st["minis"]:
                 m.update(m.pop("corrected", {}))
@@ -228,6 +228,7 @@ def main():
     cfg = organize.load()
     if cfg:
         data["org"] = organize.organize(sets, cfg)
+        data["ready"] = cfg.get("ready", [])  # upcoming sets to show before their release date
     OUT.write_text(json.dumps(data, indent=1, ensure_ascii=False))
     # Same data as a script so index.html works when opened straight from disk (file://).
     OUT.with_suffix(".js").write_text("window.MINIS_DATA = " + json.dumps(data, ensure_ascii=False) + ";\n")

@@ -25,7 +25,7 @@ function serve(port, env) {
     await serve(4196, { DATABASE_URL: DB, ADMIN_EMAILS: env.ADMIN_EMAIL });
     await serve(4197, { DATABASE_URL: "" });
     let failed = 0;
-    const suites = ["api.js", "flows.js", "grid.js", ...(process.argv.includes("--perf") ? ["perf.js"] : [])];
+    const suites = ["api.js", "flows.js", "grid.js", "custom.js", "upcoming.js", ...(process.argv.includes("--perf") ? ["perf.js"] : [])];
     for (const f of suites) {
       console.log(`\n# ${f}`);
       try { execFileSync(process.execPath, [path.join(__dirname, f)], { stdio: "inherit", env: { ...process.env, ...env } }); }
